@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/drawerLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <!-- 🔥 HAMBURGER TOOLBAR -->
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:background="#673AB7"
+                app:navigationIcon="@android:drawable/ic_menu_sort_by_size" />
+
+            <!-- Header -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="3dp"
+                android:background="#673AB7"
+                android:gravity="center"
+                android:text="Transactions"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display1"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold" />
+
+            <!-- 🔥 TOP BAR -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:padding="8dp">
+
+                <Button
+                    android:id="@+id/btnClearTop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Clear"
+                    android:textSize="12sp"
+                    android:layout_marginEnd="8dp"/>
+
+                <Button
+                    android:id="@+id/btnFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Filter"
+                    android:textSize="12sp"/>
+            </LinearLayout>
+
+            <!-- 🔥 ACTIVE FILTER TEXT -->
+            <TextView
+                android:id="@+id/tvActiveFilters"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="All Transactions"
+                android:textStyle="bold"
+                android:padding="10dp"
+                android:background="#220000FF"
+                android:textColor="#000000"/>
+
+            <!-- 🔥 LOADING -->
+            <TextView
+                android:id="@+id/tvLoading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Loading..."
+                android:gravity="center"
+                android:visibility="gone"
+                android:textSize="16sp"
+                android:padding="16dp"/>
+
+            <!-- 🔥 EMPTY STATE -->
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No such transactions"
+                android:gravity="center"
+                android:visibility="gone"
+                android:textSize="16sp"
+                android:padding="16dp"/>
+
+            <!-- 🔄 TRANSACTIONS LIST -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerTransactions"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"/>
+
+        </LinearLayout>
+
+        <!-- 🔥 FLOATING ADD BUTTON -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabAdd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:contentDescription="Add Transaction"
+            android:src="@android:drawable/ic_input_add"
+            app:backgroundTint="#D88FE6"
+            app:borderWidth="1dp" />
+
+    </FrameLayout>
+
+    <!-- ================= DRAWER MENU ================= -->
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/navigationView"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        app:menu="@menu/drawer_menu"/>
+
+</androidx.drawerlayout.widget.DrawerLayout>
