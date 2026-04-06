@@ -17,10 +17,18 @@ import androidx.core.view.GravityCompat
 import com.google.android.material.navigation.NavigationView
 import android.content.Intent
 import android.widget.Toast
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.firebase.auth.FirebaseAuth
+import com.potwise.app.ui.auth.LoginActivity
 import com.potwise.app.ui.dashboard.DashboardActivity
 import com.potwise.app.ui.transactions.TransactionAdapter
 import com.potwise.app.ui.transactions.TransactionsActivity
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 class AddTransactionActivity : AppCompatActivity() {
 
     private lateinit var viewModel: TransactionViewModel
@@ -133,7 +141,7 @@ class AddTransactionActivity : AppCompatActivity() {
             val amountText = etAmount.text.toString()
             val description = etDescription.text.toString()
 
-            // Validation
+            // 🔹 Validation
             if (amountText.isEmpty()) {
                 Toast.makeText(this, "Enter amount", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -149,32 +157,73 @@ class AddTransactionActivity : AppCompatActivity() {
                 null
             }
 
-            val transaction = Transaction(
-                amount = amount,
-                type = type,
-                category = category,
-                transfer = transfer,   // ✅ FIXED
-                description = description,
-                timestamp = selectedTimestamp
-            )
+            val sdf = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+            val formattedDate = sdf.format(Date(selectedTimestamp))
 
-            viewModel.saveTransaction(
-                transaction,
-                onSuccess = {
-                    Toast.makeText(this, "Saved!", Toast.LENGTH_SHORT).show()
+            // 🔥 PREVIEW MESSAGE
+            val previewMessage = buildString {
+                append("Amount: ₹$amount\n")
+                append("Type: $type\n")
 
-                    // Clear fields
-                    etAmount.text.clear()
-                    etDescription.text.clear()
-                    btnDate.text = "Select Transaction Date"
-                    selectedTimestamp = System.currentTimeMillis()
-
-                    finish()
-                },
-                onFailure = {
-                    Toast.makeText(this, "Error saving data", Toast.LENGTH_SHORT).show()
+                if (category != null) {
+                    append("Category: $category\n")
                 }
-            )
+
+                if (transfer) {
+                    append("Transfer: Yes\n")
+                }
+
+                append("Date: $formattedDate\n")   // ✅ ADD THIS
+
+                if (description.isNotEmpty()) {
+                    append("Note: $description\n")
+                }
+
+                append("\nNote: Transactions once saved can't be reverted!\n" +
+                        "Tip: Add corresponding transaction(s) in opposite direction inorder to nullify the incorrect/erroneous transactions\n\n" +
+                        "\nDo you want to proceed?")
+            }
+
+            // 🔥 CONFIRMATION DIALOG
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Confirm Transaction")
+                .setMessage(previewMessage)
+
+                .setPositiveButton("Yes") { _, _ ->
+
+                    val transaction = Transaction(
+                        amount = amount,
+                        type = type,
+                        category = category,
+                        transfer = transfer,
+                        description = description,
+                        timestamp = selectedTimestamp
+                    )
+
+                    viewModel.saveTransaction(
+                        transaction,
+                        onSuccess = {
+                            Toast.makeText(this, "Saved!", Toast.LENGTH_SHORT).show()
+
+                            // 🔹 Clear fields
+                            etAmount.text.clear()
+                            etDescription.text.clear()
+                            btnDate.text = "Select Transaction Date"
+                            selectedTimestamp = System.currentTimeMillis()
+
+                            finish()
+                        },
+                        onFailure = {
+                            Toast.makeText(this, "Error saving data", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
+
+                .setNegativeButton("Cancel") { dialog, _ ->
+                    dialog.dismiss()
+                }
+
+                .show()
         }
 
 //        val toback = findViewById<MaterialToolbar>(R.id.toback)
@@ -184,19 +233,21 @@ class AddTransactionActivity : AppCompatActivity() {
 //        }
 
 
+
+        // 🔥 Drawer setup
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
         val navigationView = findViewById<NavigationView>(R.id.navigationView)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
 
-// 🔥 Open drawer
+        // 🔥 Open drawer
         toolbar.setNavigationOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
         }
 
-// 🔥 Highlight current screen
+        // 🔥 Highlight current screen
         navigationView.setCheckedItem(R.id.nav_add)
 
-// 🔥 Handle navigation
+        // 🔥 Handle navigation
         navigationView.setNavigationItemSelectedListener { item ->
 
             drawerLayout.closeDrawer(GravityCompat.START)
@@ -217,6 +268,37 @@ class AddTransactionActivity : AppCompatActivity() {
 
                 R.id.nav_settings -> {
                     Toast.makeText(this, "Coming soon", Toast.LENGTH_SHORT).show()
+                }
+
+                R.id.nav_logout -> {
+
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Logout")
+                        .setMessage("Are you sure you want to logout?")
+                        .setIcon(com.google.android.material.R.drawable.ic_mtrl_chip_close_circle) // optional icon
+
+                        .setPositiveButton("Yes") { _, _ ->
+
+                            val googleClient = GoogleSignIn.getClient(
+                                this,
+                                GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                    .requestEmail()
+                                    .build()
+                            )
+
+                            FirebaseAuth.getInstance().signOut()
+                            googleClient.signOut()
+
+                            val intent = Intent(this, LoginActivity::class.java)
+                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            startActivity(intent)
+                        }
+
+                        .setNegativeButton("Cancel") { dialog, _ ->
+                            dialog.dismiss()
+                        }
+
+                        .show()
                 }
             }
 

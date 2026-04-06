@@ -20,6 +20,7 @@ import android.widget.Toast
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.potwise.app.ui.add_transaction.AddTransactionActivity
 
 import com.google.firebase.auth.FirebaseAuth
@@ -141,18 +142,34 @@ class DashboardActivity : AppCompatActivity() {
                 }
 
                 R.id.nav_logout -> {
-                    val googleClient = GoogleSignIn.getClient(
-                        this,
-                        GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                            .requestEmail()
-                            .build()
-                    )
 
-                    FirebaseAuth.getInstance().signOut()
-                    googleClient.signOut()
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Logout")
+                        .setMessage("Are you sure you want to logout?")
+                        .setIcon(com.google.android.material.R.drawable.ic_mtrl_chip_close_circle) // optional icon
 
-                    startActivity(Intent(this, LoginActivity::class.java))
-                    finish()
+                        .setPositiveButton("Yes") { _, _ ->
+
+                            val googleClient = GoogleSignIn.getClient(
+                                this,
+                                GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                    .requestEmail()
+                                    .build()
+                            )
+
+                            FirebaseAuth.getInstance().signOut()
+                            googleClient.signOut()
+
+                            val intent = Intent(this, LoginActivity::class.java)
+                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                            startActivity(intent)
+                        }
+
+                        .setNegativeButton("Cancel") { dialog, _ ->
+                            dialog.dismiss()
+                        }
+
+                        .show()
                 }
             }
 
