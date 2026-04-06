@@ -2,6 +2,7 @@ package com.potwise.app.viewmodel
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.potwise.app.data.model.Transaction
 import com.google.firebase.firestore.Query
@@ -11,6 +12,9 @@ import com.potwise.app.ui.transactions.FilterData
 class TransactionViewModel : ViewModel() {
 
     private val db = FirebaseFirestore.getInstance()
+    private fun getUserId(): String? {
+        return FirebaseAuth.getInstance().currentUser?.uid
+    }
 
     fun saveTransaction(
         transaction: Transaction,
@@ -20,7 +24,11 @@ class TransactionViewModel : ViewModel() {
         // 🔥 DEBUG: print what is being sent
         Log.d("SAVE_DEBUG", "Saving transaction: $transaction")
 
-        db.collection("transactions")
+        val uid = getUserId() ?: return
+
+        db.collection("users")
+            .document(uid)
+            .collection("transactions")
             .add(transaction)
             .addOnSuccessListener { docRef ->
                 Log.d("SAVE_DEBUG", "Saved successfully with ID: ${docRef.id}")
@@ -34,7 +42,11 @@ class TransactionViewModel : ViewModel() {
     fun getTransactions(
         onResult: (List<Transaction>) -> Unit
     ) {
-        db.collection("transactions")
+        val uid = getUserId() ?: return
+
+        db.collection("users")
+            .document(uid)
+            .collection("transactions")
             .get()
             .addOnSuccessListener { result ->
 
@@ -53,15 +65,22 @@ class TransactionViewModel : ViewModel() {
         onResult: (List<Transaction>) -> Unit
     ) {
 
-        var query: Query = db.collection("transactions")
+        val uid = getUserId() ?: return
+
+        var query: Query = db.collection("users")
+            .document(uid)
+            .collection("transactions")
 
         // 🔹 Type
         if (filters.type != "ALL") {
             query = query.whereEqualTo("type", filters.type)
         }
 
-        // 🔹 Category
-        if (filters.category != "ALL") {
+        // 🔹 Category (ONLY when valid)
+        if (!filters.transferOnly &&
+            filters.type == "EXPENSE" &&
+            filters.category != "ALL"
+        ) {
             query = query.whereEqualTo("category", filters.category)
         }
 

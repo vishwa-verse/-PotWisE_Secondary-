@@ -111,6 +111,9 @@ class TransactionsActivity : AppCompatActivity() {
             applyFilters(FilterData())
         }
 
+
+
+
         fabAdd.setOnClickListener {
             startActivity(Intent(this, AddTransactionActivity::class.java))
         }
@@ -251,5 +254,30 @@ class TransactionsActivity : AppCompatActivity() {
         } else {
             parts.joinToString(" • ")
         }
+    }
+
+
+    private fun loadTransactions() {
+
+        tvLoading.visibility = View.VISIBLE
+
+        viewModel.getTransactions { list ->
+
+            tvLoading.visibility = View.GONE
+
+            if (list.isEmpty()) {
+                tvEmpty.visibility = View.VISIBLE
+            } else {
+                tvEmpty.visibility = View.GONE
+            }
+
+            recyclerView.adapter = TransactionAdapter(list)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyFilters(currentFilters)
+
     }
 }

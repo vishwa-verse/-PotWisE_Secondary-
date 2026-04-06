@@ -18,6 +18,7 @@ import com.google.android.material.navigation.NavigationView
 import android.content.Intent
 import android.widget.Toast
 import com.potwise.app.ui.dashboard.DashboardActivity
+import com.potwise.app.ui.transactions.TransactionAdapter
 import com.potwise.app.ui.transactions.TransactionsActivity
 
 class AddTransactionActivity : AppCompatActivity() {
@@ -167,6 +168,8 @@ class AddTransactionActivity : AppCompatActivity() {
                     etDescription.text.clear()
                     btnDate.text = "Select Transaction Date"
                     selectedTimestamp = System.currentTimeMillis()
+
+                    finish()
                 },
                 onFailure = {
                     Toast.makeText(this, "Error saving data", Toast.LENGTH_SHORT).show()
@@ -174,11 +177,11 @@ class AddTransactionActivity : AppCompatActivity() {
             )
         }
 
-        val toback = findViewById<MaterialToolbar>(R.id.toback)
-
-        toback.setNavigationOnClickListener {
-            finish() // 🔥 goes back to previous screen
-        }
+//        val toback = findViewById<MaterialToolbar>(R.id.toback)
+//
+//        toback.setNavigationOnClickListener {
+//            finish() // 🔥 goes back to previous screen
+//        }
 
 
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
@@ -220,4 +223,6 @@ class AddTransactionActivity : AppCompatActivity() {
             true
         }
     }
+
+
 }
