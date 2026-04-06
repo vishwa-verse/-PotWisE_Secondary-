@@ -25,4 +25,3 @@ firebase-auth-ktx = { group = "com.google.firebase", name = "firebase-auth-ktx",
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-
