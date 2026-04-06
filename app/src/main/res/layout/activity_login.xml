@@ -30,7 +30,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="8dp"
-        android:background="@color/material_dynamic_tertiary80"
+        android:background="#D5BDEC"
         android:elevation="5dp"
         android:orientation="vertical"
         android:padding="25dp">
