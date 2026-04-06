@@ -39,6 +39,8 @@
             android:gravity="center"
             android:layout_marginBottom="16dp"/>
 
+
+
         <!-- 🔥 SCROLLABLE CONTENT -->
         <ScrollView
             android:layout_width="match_parent"
@@ -51,10 +53,19 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-
+                <TextView
+                android:id="@+id/tvGreeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hello User! 👋"
+                android:textSize="25sp"
+                android:textStyle="bold"
+                android:layout_marginTop="8dp"
+                    android:layout_marginBottom="20dp"/>
 
                 <!-- 🪙 SAVINGS POT -->
                 <com.google.android.material.card.MaterialCardView
+                    android:foreground="?attr/selectableItemBackground"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
@@ -87,6 +98,7 @@
 
                 <!-- 💰 BALANCE -->
                 <com.google.android.material.card.MaterialCardView
+                    android:foreground="?attr/selectableItemBackground"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
@@ -125,6 +137,7 @@
 
                     <!-- Income -->
                     <com.google.android.material.card.MaterialCardView
+                        android:foreground="?attr/selectableItemBackground"
                         android:id="@+id/cardIncome"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -160,6 +173,7 @@
 
                     <!-- Expense -->
                     <com.google.android.material.card.MaterialCardView
+                        android:foreground="?attr/selectableItemBackground"
                         android:id="@+id/cardExpense"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

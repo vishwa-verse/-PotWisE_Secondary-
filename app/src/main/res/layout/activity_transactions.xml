@@ -25,6 +25,8 @@
                 app:navigationIcon="@android:drawable/ic_menu_sort_by_size" />
 
             <!-- Header -->
+
+            <!-- 🔥 TOP BAR -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
@@ -36,7 +38,6 @@
                 android:textColor="#FFFFFF"
                 android:textStyle="bold" />
 
-            <!-- 🔥 TOP BAR -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -104,14 +105,15 @@
 
         <!-- 🔥 FLOATING ADD BUTTON -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
+
             android:id="@+id/fabAdd"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
+            android:layout_gravity="bottom|right"
             android:layout_margin="16dp"
             android:contentDescription="Add Transaction"
             android:src="@android:drawable/ic_input_add"
-            app:backgroundTint="#D88FE6"
+            app:backgroundTint="#C189D0"
             app:borderWidth="1dp" />
 
     </FrameLayout>

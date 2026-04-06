@@ -7,60 +7,62 @@
     android:layout_height="match_parent">
 
     <!-- ================= MAIN CONTENT ================= -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
 
-        <!-- 🔥 TOOLBAR -->
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_marginTop="30dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#673AB7"
-            android:layout_marginBottom="-100dp"
-            app:navigationIcon="@android:drawable/ic_menu_sort_by_size"/>
 
-        <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+
+        <!--<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
             xmlns:app="http://schemas.android.com/apk/res-auto"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
+        -->
 
 
+
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 🔥 TOOLBAR -->
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/toolbar"
+                android:layout_marginTop="30dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#673AB7"
+                app:navigationIcon="@android:drawable/ic_menu_sort_by_size"/>
+
+            <!--
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/toback"
+                android:layout_width="50dp"
+                android:layout_height="40dp"
+                android:background="#673AB7"
+                android:title="Add Transaction"
+                android:titleTextColor="@android:color/white"
+                android:layout_marginBottom="20dp"
+                app:navigationIcon="@android:drawable/ic_media_previous"/>
+            -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:background="#673AB7"
+                android:gravity="center"
+                android:text="Add New Transaction"
+                android:textAlignment="center"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display1"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:layout_marginTop="3dp"/>
 
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="90dp"
                 android:orientation="vertical"
                 android:padding="16dp">
-
-                <com.google.android.material.appbar.MaterialToolbar
-                    android:id="@+id/toback"
-                    android:layout_width="50dp"
-                    android:layout_height="40dp"
-                    android:background="#673AB7"
-                    android:title="Add Transaction"
-                    android:titleTextColor="@android:color/white"
-                    android:layout_marginBottom="20dp"
-                    app:navigationIcon="@android:drawable/ic_media_previous"/>
-
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="60dp"
-                    android:background="#673AB7"
-                    android:clickable="false"
-                    android:gravity="center"
-                    android:text="Add New Transaction"
-                    android:textAlignment="center"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Display1"
-                    android:textColor="#FFFFFF"
-                    android:textStyle="bold" />
-
-
                 <!-- Transfer Toggle -->
                 <CheckBox
                     android:layout_marginTop="35dp"
@@ -143,9 +145,8 @@
 
 
             </LinearLayout>
-        </ScrollView>
-
-    </LinearLayout>
+        </LinearLayout>
+        <!-- </ScrollView> -->
 
     <!-- ================= DRAWER ================= -->
     <com.google.android.material.navigation.NavigationView

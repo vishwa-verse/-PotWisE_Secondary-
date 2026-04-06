@@ -58,4 +58,14 @@ dependencies {
 
     // ✅ RecyclerView (for transactions list)
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+
+    // authentication and signin
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
+
+
+    //BOM
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
 }
