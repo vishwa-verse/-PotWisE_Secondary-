@@ -12,14 +12,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PotWisE">
 
-        <activity android:name=".ui.auth.LoginActivity" />
+        <activity 
+            android:name=".ui.auth.LoginActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.add_transaction.AddTransactionActivity"
             android:exported="false" />
 
-        <activity android:name=".ui.transactions.TransactionsActivity" />
+        <activity 
+            android:name=".ui.transactions.TransactionsActivity"
+            android:exported="false" />
 
-        <activity android:name=".ui.dashboard.DashboardActivity" />
+        <activity 
+            android:name=".ui.dashboard.DashboardActivity"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

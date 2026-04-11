@@ -45,7 +45,7 @@ class DashboardActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_dashboard)
 
-        viewModel = TransactionViewModel()
+        viewModel = androidx.lifecycle.ViewModelProvider(this)[TransactionViewModel::class.java]
 
         // 🔹 UI INIT
         tvBalance = findViewById(R.id.tvBalance)

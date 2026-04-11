@@ -40,7 +40,7 @@ class TransactionsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_transactions)
 
-        viewModel = TransactionViewModel()
+        viewModel = androidx.lifecycle.ViewModelProvider(this)[TransactionViewModel::class.java]
 
         // 🔥 Drawer setup
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)

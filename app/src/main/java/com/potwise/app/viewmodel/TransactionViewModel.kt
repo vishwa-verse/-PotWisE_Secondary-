@@ -1,22 +1,26 @@
 package com.potwise.app.viewmodel
 
 import android.util.Log
-import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.potwise.app.data.model.Transaction
 import com.google.firebase.firestore.Query
-import java.util.Calendar
+import com.potwise.app.data.model.Transaction
 import com.potwise.app.ui.transactions.FilterData
-import kotlin.math.pow
-import kotlin.math.sqrt
+import java.util.Calendar
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import com.potwise.app.ml.TFLiteManager
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 data class InsightsResult(
     val forecastText: String,
     val anomalousTimestamps: Set<Long>
 )
 
-class TransactionViewModel : ViewModel() {
+class TransactionViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val tfliteManager = TFLiteManager(application)
 
     private val db = FirebaseFirestore.getInstance()
     private fun getUserId(): String? {
@@ -131,72 +135,91 @@ class TransactionViewModel : ViewModel() {
         // 1. Filter out only true expenses
         val expenses = allTx.filter { it.type == "EXPENSE" && !it.transfer && it.category != null }
         
-        // 2. Calculate All-Time Baseline (Median) per Category
-        val categoryStats = mutableMapOf<String, Double>() // category -> median
-        val groupedByCategory = expenses.groupBy { it.category!! }
-
-        for ((category, list) in groupedByCategory) {
-            val n = list.size
-            if (n >= 4) {
-                val sorted = list.map { it.amount }.sorted()
-                val mid = n / 2
-                val median = if (n % 2 == 0) {
-                    (sorted[mid - 1] + sorted[mid]) / 2.0
-                } else {
-                    sorted[mid]
-                }
-                categoryStats[category] = median
+        // 2. Data Preparation for TFLite (Daily Totals)
+        val dailyTotals = getDailyTotals(expenses)
+        val sortedDays = dailyTotals.keys.sorted() // sorted by date string YYYY-MM-DD
+        
+        // 3. Simple Anomaly Detection Baseline (Median)
+        val categoryStats = calculateCategoryStats(expenses)
+        
+        // 4. ML Forecasting & Live Learning
+        var forecastText = ""
+        Log.d("ML_DEBUG", "Found ${sortedDays.size} unique days of expenses")
+        
+        if (sortedDays.size < 7) {
+            val remaining = 7 - sortedDays.size
+            forecastText = "AI is learning your habits ($remaining days of data to go)..."
+        } else {
+            // Get last 7 days of totals for prediction
+            val last7Days = sortedDays.takeLast(7).map { dailyTotals[it]!!.toFloat() }.toFloatArray()
+            val prediction = tfliteManager.predict(last7Days)
+            
+            // 🔥 Live Learning: If we have 8 days, we can train the model on the 8th day using 1-7.
+            // For simplicity, we train on the latest full day in the background
+            if (sortedDays.size >= 8) {
+                val trainInput = sortedDays.dropLast(1).takeLast(7).map { dailyTotals[it]!!.toFloat() }.toFloatArray()
+                val trainLabel = dailyTotals[sortedDays.last()]!!.toFloat()
+                tfliteManager.train(trainInput, trainLabel)
             }
+
+            // Calculate current month linear projection vs ML prediction
+            val currentCal = Calendar.getInstance()
+            val daysInMonth = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val currentDay = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+            
+            forecastText = "AI Forecast for tomorrow: ₹${prediction.toInt()}. "
+            forecastText += "Expected monthly: ₹${(prediction * daysInMonth).toInt()}."
         }
 
-        // 3. Find current month anomalies and calculate current month total
-        val currentCal = Calendar.getInstance()
-        val currentMonth = currentCal.get(Calendar.MONTH)
-        val currentYear = currentCal.get(Calendar.YEAR)
-        val currentDay = currentCal.get(Calendar.DAY_OF_MONTH)
-        val daysInMonth = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
-
+        // 5. Find anomalies
         val anomalousTimestamps = mutableSetOf<Long>()
         val anomalousCategoriesCurrentMonth = mutableSetOf<String>()
-        var currentMonthExpense = 0.0
+        val currentMonth = Calendar.getInstance().get(Calendar.MONTH)
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
 
         for (tx in expenses) {
-            val cal = Calendar.getInstance()
-            cal.timeInMillis = tx.timestamp
-            
-            // 🔥 Check for anomaly universally (past and present)
-            var isAnomaly = false
+            val cal = Calendar.getInstance().apply { timeInMillis = tx.timestamp }
             val median = categoryStats[tx.category]
-            if (median != null && median > 0) {
-                if (tx.amount > (median * 3)) {
-                    anomalousTimestamps.add(tx.timestamp)
-                    isAnomaly = true
-                }
+            var isAnomaly = false
+            
+            if (median != null && median > 0 && tx.amount > (median * 3)) {
+                anomalousTimestamps.add(tx.timestamp)
+                isAnomaly = true
             }
             
-            // Only aggregate totals and warnings for the current month dashboard text
-            if (cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear) {
-                currentMonthExpense += tx.amount
-                if (isAnomaly) {
-                    anomalousCategoriesCurrentMonth.add(tx.category!!)
-                }
+            if (cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear && isAnomaly) {
+                anomalousCategoriesCurrentMonth.add(tx.category!!)
             }
         }
 
-        // 4. Build Forecast Text
-        var forecastText = ""
-        if (currentDay <= 3) {
-            forecastText = "Gathering data for this month's forecast..."
-        } else {
-            val dailyBurn = currentMonthExpense / currentDay
-            val projected = dailyBurn * daysInMonth
-            forecastText = "Expected total this month: ₹${projected.toInt()}."
-            
-            if (anomalousCategoriesCurrentMonth.isNotEmpty()) {
-                forecastText += " We noticed unusual spending in [${anomalousCategoriesCurrentMonth.joinToString(", ")}]. Check your history."
-            }
+        if (anomalousCategoriesCurrentMonth.isNotEmpty()) {
+            forecastText += " Note: Unusual spending in [${anomalousCategoriesCurrentMonth.joinToString(", ")}]."
         }
 
         return InsightsResult(forecastText, anomalousTimestamps)
+    }
+
+    private fun getDailyTotals(expenses: List<Transaction>): Map<String, Double> {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        return expenses.groupBy { sdf.format(it.timestamp) }
+            .mapValues { entry -> entry.value.sumOf { it.amount } }
+    }
+
+    private fun calculateCategoryStats(expenses: List<Transaction>): Map<String, Double> {
+        val stats = mutableMapOf<String, Double>()
+        val grouped = expenses.groupBy { it.category!! }
+        for ((cat, list) in grouped) {
+            if (list.size >= 4) {
+                val sorted = list.map { it.amount }.sorted()
+                val median = if (list.size % 2 == 0) (sorted[list.size/2 - 1] + sorted[list.size/2]) / 2.0 else sorted[list.size/2]
+                stats[cat] = median
+            }
+        }
+        return stats
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        tfliteManager.close()
     }
 }

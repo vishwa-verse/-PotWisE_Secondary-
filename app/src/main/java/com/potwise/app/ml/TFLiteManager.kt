@@ -1,0 +1,128 @@
+package com.potwise.app.ml
+
+import android.content.Context
+import android.util.Log
+import org.tensorflow.lite.Interpreter
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+class TFLiteManager(private val context: Context) {
+
+    private var interpreter: Interpreter? = null
+    private val modelFileName = "forecast_model.tflite"
+    private val modelFile: File by lazy { File(context.filesDir, modelFileName) }
+    
+    // 🔥 PERSISTENT MEMORY (The 'Brain' weights)
+    private val weightsFile = File(context.filesDir, "ai_weights.bin")
+    private var weightsW = FloatArray(7) { 0.1f } // Initialized to small random-ish values
+    private var biasB = FloatArray(1) { 0f }
+
+    init {
+        refreshModelFromAssets()
+        loadWeights()
+        loadModel()
+    }
+
+    private fun refreshModelFromAssets() {
+        try {
+            context.assets.open("base_forecast_model.tflite").use { input ->
+                FileOutputStream(modelFile).use { output -> input.copyTo(output) }
+            }
+        } catch (e: Exception) { Log.e("ML_DEBUG", "Error refreshing model", e) }
+    }
+
+    private fun loadModel() {
+        try {
+            // 😍 NO FLEX DELEGATE NEEDED! Stateless math is 100% compatible with standard TFLite
+            val options = Interpreter.Options()
+            interpreter = Interpreter(modelFile, options)
+            Log.d("ML_DEBUG", "Stateless AI Engine Loaded Successfully")
+        } catch (e: Exception) { Log.e("ML_DEBUG", "Error loading model", e) }
+    }
+
+    fun predict(last7Days: FloatArray): Float {
+        if (last7Days.size != 7) return 0f
+        val currentInterpreter = interpreter ?: return 0f
+
+        val inputs = mapOf(
+            "x" to arrayOf(last7Days),
+            "W_in" to arrayOf(weightsW),
+            "b_in" to biasB
+        )
+        val outputs = mutableMapOf<String, Any>()
+        val resultBuffer = Array(1) { FloatArray(1) }
+        outputs["result"] = resultBuffer
+
+        return try {
+            currentInterpreter.runSignature(inputs, outputs, "infer")
+            resultBuffer[0][0]
+        } catch (e: Exception) {
+            Log.e("ML_DEBUG", "Inference failed", e)
+            0f
+        }
+    }
+
+    fun train(last7Days: FloatArray, actualValue: Float): Float {
+        if (last7Days.size != 7) return -1f
+        val currentInterpreter = interpreter ?: return -1f
+
+        val inputs = mapOf(
+            "x" to arrayOf(last7Days),
+            "y" to arrayOf(floatArrayOf(actualValue)),
+            "W_in" to arrayOf(weightsW),
+            "b_in" to biasB
+        )
+        val outputs = mutableMapOf<String, Any>()
+        val lossBuffer = Array(1) { FloatArray(1) }
+        val newWBuffer = Array(1) { FloatArray(7) }
+        val newBBuffer = FloatArray(1)
+        
+        outputs["loss"] = lossBuffer
+        outputs["W_out"] = newWBuffer
+        outputs["b_out"] = newBBuffer
+
+        return try {
+            currentInterpreter.runSignature(inputs, outputs, "train")
+            
+            // 🧠 Update the Brain with new knowledge
+            weightsW = newWBuffer[0]
+            biasB[0] = newBBuffer[0]
+            saveWeights() // Persist to disk
+            
+            val loss = lossBuffer[0][0]
+            Log.d("ML_DEBUG", "Stateless Training complete. Loss: $loss")
+            loss
+        } catch (e: Exception) {
+            Log.e("ML_DEBUG", "Stateless Training failed", e)
+            -1f
+        }
+    }
+
+    private fun saveWeights() {
+        try {
+            val buffer = ByteBuffer.allocate(8 * 4).order(ByteOrder.nativeOrder())
+            for (w in weightsW) buffer.putFloat(w)
+            buffer.putFloat(biasB[0])
+            weightsFile.writeBytes(buffer.array())
+        } catch (e: Exception) { Log.e("ML_DEBUG", "Weight save failed", e) }
+    }
+
+    private fun loadWeights() {
+        if (!weightsFile.exists()) return
+        try {
+            val bytes = weightsFile.readBytes()
+            val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder())
+            if (bytes.size == (8 * 4)) {
+                for (i in 0..6) weightsW[i] = buffer.float
+                biasB[0] = buffer.float
+                Log.d("ML_DEBUG", "Weights loaded from persistent storage")
+            }
+        } catch (e: Exception) { Log.e("ML_DEBUG", "Weight load failed", e) }
+    }
+
+    fun close() {
+        interpreter?.close()
+    }
+}
