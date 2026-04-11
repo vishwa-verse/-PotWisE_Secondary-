@@ -193,13 +193,42 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
                 Log.d("ML_DEBUG", "No new data. Skipping training to keep predictions stable.")
             }
 
-            // Calculate current month linear projection vs ML prediction
+            // Calculate accurate monthly projection
             val currentCal = Calendar.getInstance()
             val daysInMonth = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
-            val currentDay = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
-            
-            forecastText = "Forecast for tomorrow's spending: ₹${prediction.toInt()}. "
-            forecastText += "\nExpected monthly: ₹${(prediction * daysInMonth).toInt()}."
+            val todayDay = currentCal.get(Calendar.DAY_OF_MONTH)
+            val remainingDays = daysInMonth - todayDay
+
+            // Sum what's already been spent this month
+            val thisMonth = currentCal.get(Calendar.MONTH)
+            val thisYear = currentCal.get(Calendar.YEAR)
+            val alreadySpentThisMonth = expenses.filter { tx ->
+                val c = Calendar.getInstance().apply { timeInMillis = tx.timestamp }
+                c.get(Calendar.MONTH) == thisMonth && c.get(Calendar.YEAR) == thisYear
+            }.sumOf { it.amount }
+
+            val projectedTotal = alreadySpentThisMonth + (prediction * remainingDays)
+
+            // Calculate current balance and this month's pot contributions from all transactions
+            val totalIncome = allTx.filter { it.type == "INCOME" }.sumOf { it.amount }
+            val totalExpense = allTx.filter { it.type == "EXPENSE" }.sumOf { it.amount }
+            val totalToPot = allTx.filter { it.type == "MOVE_TO_POT" }.sumOf { it.amount }
+            val totalFromPot = allTx.filter { it.type == "MOVE_FROM_POT" }.sumOf { it.amount }
+            val currentBalance = totalIncome - totalExpense - totalToPot + totalFromPot
+
+            val toPotThisMonth = allTx.filter { tx ->
+                tx.type == "MOVE_TO_POT" &&
+                Calendar.getInstance().apply { timeInMillis = tx.timestamp }.let {
+                    it.get(Calendar.MONTH) == thisMonth && it.get(Calendar.YEAR) == thisYear
+                }
+            }.sumOf { it.amount }
+
+            val projectedSavings = currentBalance + toPotThisMonth - projectedTotal
+
+            forecastText = "Forecast for tomorrow's spending: ₹${prediction.toInt()}.\n\n"
+            forecastText += "Spent so far this month: ₹${alreadySpentThisMonth.toInt()}.(transfers excluded)\n\n"
+            forecastText += "Projected total expense this month: ₹${projectedTotal.toInt()} (${remainingDays}d remaining).\n\n"
+            forecastText += "Projected savings this month: ₹${projectedSavings.toInt()}."
         }
 
         // 5. Find anomalies
