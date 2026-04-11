@@ -131,6 +131,7 @@ class AddTransactionActivity : AppCompatActivity() {
                 month,
                 day
             )
+            datePicker.datePicker.maxDate = System.currentTimeMillis()
 
             datePicker.show()
         }

@@ -73,15 +73,24 @@ class DashboardActivity : AppCompatActivity() {
 
         // 🔥 CLICK LISTENERS
 
+        val cal = java.util.Calendar.getInstance()
+        val currentYear = cal.get(java.util.Calendar.YEAR).toString()
+        val months = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+        val currentMonth = months[cal.get(java.util.Calendar.MONTH)]
+
         cardIncome.setOnClickListener {
             val intent = Intent(this, TransactionsActivity::class.java)
             intent.putExtra("type", "INCOME")
+            intent.putExtra("month", currentMonth)
+            intent.putExtra("year", currentYear)
             startActivity(intent)
         }
 
         cardExpense.setOnClickListener {
             val intent = Intent(this, TransactionsActivity::class.java)
             intent.putExtra("type", "EXPENSE")
+            intent.putExtra("month", currentMonth)
+            intent.putExtra("year", currentYear)
             startActivity(intent)
         }
 
@@ -89,6 +98,8 @@ class DashboardActivity : AppCompatActivity() {
             val intent = Intent(this, TransactionsActivity::class.java)
             intent.putExtra("type", "EXPENSE")
             intent.putExtra("category", "FOOD")
+            intent.putExtra("month", currentMonth)
+            intent.putExtra("year", currentYear)
             startActivity(intent)
         }
 
@@ -96,6 +107,8 @@ class DashboardActivity : AppCompatActivity() {
             val intent = Intent(this, TransactionsActivity::class.java)
             intent.putExtra("type", "EXPENSE")
             intent.putExtra("category", "SHOPPING")
+            intent.putExtra("month", currentMonth)
+            intent.putExtra("year", currentYear)
             startActivity(intent)
         }
 
@@ -103,6 +116,8 @@ class DashboardActivity : AppCompatActivity() {
             val intent = Intent(this, TransactionsActivity::class.java)
             intent.putExtra("type", "EXPENSE")
             intent.putExtra("category", "OTHERS")
+            intent.putExtra("month", currentMonth)
+            intent.putExtra("year", currentYear)
             startActivity(intent)
         }
 
@@ -182,23 +197,37 @@ class DashboardActivity : AppCompatActivity() {
 
         viewModel.getTransactions { list ->
 
-            var income = 0.0
-            var expense = 0.0
+            var totalIncome = 0.0
+            var allTimeExpense = 0.0
             var toPot = 0.0
             var fromPot = 0.0
 
+            var monthIncome = 0.0
+            var monthExpense = 0.0
             var food = 0.0
             var shopping = 0.0
             var others = 0.0
 
+            val currentCalendar = java.util.Calendar.getInstance()
+            val currentMonth = currentCalendar.get(java.util.Calendar.MONTH)
+            val currentYear = currentCalendar.get(java.util.Calendar.YEAR)
+
             list.forEach {
+                val cal = java.util.Calendar.getInstance()
+                cal.timeInMillis = it.timestamp
+                val isCurrentMonth = (cal.get(java.util.Calendar.MONTH) == currentMonth) &&
+                                     (cal.get(java.util.Calendar.YEAR) == currentYear)
 
                 when (it.type) {
-                    "INCOME" -> income += it.amount
+                    "INCOME" -> {
+                        totalIncome += it.amount
+                        if (isCurrentMonth) monthIncome += it.amount
+                    }
                     "EXPENSE" -> {
-                        expense += it.amount
+                        allTimeExpense += it.amount
+                        if (isCurrentMonth) monthExpense += it.amount
 
-                        if (!it.transfer) {
+                        if (!it.transfer && isCurrentMonth) {
                             when (it.category) {
                                 "FOOD" -> food += it.amount
                                 "SHOPPING" -> shopping += it.amount
@@ -212,11 +241,11 @@ class DashboardActivity : AppCompatActivity() {
             }
 
             val pot = toPot - fromPot
-            val balance = income - expense - toPot + fromPot
+            val balance = totalIncome - allTimeExpense - toPot + fromPot
 
             tvBalance.text = "₹ ${balance.toInt()}"
-            tvIncome.text = "₹ ${income.toInt()}"
-            tvExpense.text = "₹ ${expense.toInt()}"
+            tvIncome.text = "₹ ${monthIncome.toInt()}"
+            tvExpense.text = "₹ ${monthExpense.toInt()}"
             tvPot.text = "₹ ${pot.toInt()}"
 
             val totalExpense = food + shopping + others
