@@ -149,7 +149,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         
         if (sortedDays.size < 7) {
             val remaining = 7 - sortedDays.size
-            forecastText = "AI is learning your habits ($remaining days of data to go)..."
+            forecastText = "App is learning your habits ($remaining days of data to go)..."
         } else {
             // Get last 7 days of totals for prediction
             val last7Days = sortedDays.takeLast(7).map { dailyTotals[it]!!.toFloat() }.toFloatArray()
@@ -178,8 +178,8 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             val daysInMonth = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
             val currentDay = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
             
-            forecastText = "AI Forecast for tomorrow: ₹${prediction.toInt()}. "
-            forecastText += "Expected monthly: ₹${(prediction * daysInMonth).toInt()}."
+            forecastText = "Forecast for tomorrow's spending: ₹${prediction.toInt()}. "
+            forecastText += "\nExpected monthly: ₹${(prediction * daysInMonth).toInt()}."
         }
 
         // 5. Find anomalies
@@ -204,7 +204,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         }
 
         if (anomalousCategoriesCurrentMonth.isNotEmpty()) {
-            forecastText += " Note: Unusual spending in [${anomalousCategoriesCurrentMonth.joinToString(", ")}]."
+            forecastText += "\nWARNING: Unusual spending detected in [${anomalousCategoriesCurrentMonth.joinToString(", ")}]."
         }
 
         return InsightsResult(forecastText, anomalousTimestamps)
