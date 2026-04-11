@@ -4,6 +4,8 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.potwise.app.R
@@ -13,8 +15,15 @@ import java.util.*
 
 class TransactionAdapter(
     private var list: List<Transaction>,
-    private var anomalousTimestamps: Set<Long> = emptySet()
+    private var anomalousTimestamps: Set<Long> = emptySet(),
+    private var listener: AnomalyActionListener? = null
 ) : RecyclerView.Adapter<TransactionAdapter.ViewHolder>() {
+
+    // 🔥 Listener interface for Accept / Delete actions
+    interface AnomalyActionListener {
+        fun onAccept(tx: Transaction)
+        fun onDelete(tx: Transaction)
+    }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvAmount: TextView = view.findViewById(R.id.tvAmount)
@@ -23,7 +32,10 @@ class TransactionAdapter(
         val tvDate: TextView = view.findViewById(R.id.tvDate)
         val tvNote: TextView = view.findViewById(R.id.tvNote)
         val tvTransfer: TextView = view.findViewById(R.id.tvTransfer)
-        val ivAnomalyWarning: android.widget.ImageView = view.findViewById(R.id.ivAnomalyWarning)
+        val ivAnomalyWarning: ImageView = view.findViewById(R.id.ivAnomalyWarning)
+        val llAnomalyActions: View = view.findViewById(R.id.llAnomalyActions)
+        val btnAccept: ImageButton = view.findViewById(R.id.btnAcceptAnomaly)
+        val btnDelete: ImageButton = view.findViewById(R.id.btnDeleteAnomaly)
         val container: View = view
     }
 
@@ -36,7 +48,6 @@ class TransactionAdapter(
     override fun getItemCount() = list.size
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-
         val t = list[position]
 
         holder.tvAmount.text = "₹ ${t.amount}"
@@ -60,13 +71,19 @@ class TransactionAdapter(
         }
 
         holder.tvTransfer.visibility = if (t.transfer) View.VISIBLE else View.GONE
-        
-        // 🔥 ANOMALY CHECK
-        if (anomalousTimestamps.contains(t.timestamp)) {
+
+        // 🔥 ANOMALY CHECK — show warning + buttons only if NOT acknowledged
+        val isAnomaly = anomalousTimestamps.contains(t.timestamp)
+        if (isAnomaly && !t.acknowledged) {
             holder.ivAnomalyWarning.visibility = View.VISIBLE
+            holder.llAnomalyActions.visibility = View.VISIBLE
             holder.tvAmount.setTextColor(Color.RED)
+
+            holder.btnAccept.setOnClickListener { listener?.onAccept(t) }
+            holder.btnDelete.setOnClickListener { listener?.onDelete(t) }
         } else {
             holder.ivAnomalyWarning.visibility = View.GONE
+            holder.llAnomalyActions.visibility = View.GONE
             holder.tvAmount.setTextColor(Color.BLACK)
         }
 
@@ -78,10 +95,13 @@ class TransactionAdapter(
         }
     }
 
-    // 🔥 UPDATE LIST (IMPORTANT)
     fun updateList(newList: List<Transaction>, newAnomalies: Set<Long> = emptySet()) {
         list = newList
         anomalousTimestamps = newAnomalies
         notifyDataSetChanged()
+    }
+
+    fun setAnomalyListener(l: AnomalyActionListener) {
+        listener = l
     }
 }

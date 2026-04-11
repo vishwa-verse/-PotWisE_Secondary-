@@ -62,8 +62,8 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             .get()
             .addOnSuccessListener { result ->
 
-                val list = result.map {
-                    it.toObject(Transaction::class.java)
+                val list = result.documents.map { doc ->
+                    doc.toObject(Transaction::class.java)!!.also { it.documentId = doc.id }
                 }
 
                 // 🔥 SORT BY LATEST FIRST
@@ -101,7 +101,9 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
 
         query.get().addOnSuccessListener { result ->
 
-            var list = result.map { it.toObject(Transaction::class.java) }
+            var list = result.documents.map { doc ->
+                doc.toObject(Transaction::class.java)!!.also { it.documentId = doc.id }
+            }
 
             // 🔥 TRANSFER FILTER (LOCAL)
             if (filters.transferOnly) {
@@ -130,6 +132,24 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
 
             onResult(list)
         }
+    }
+
+    fun acknowledgeTransaction(tx: Transaction, onDone: () -> Unit) {
+        val uid = getUserId() ?: return
+        val docId = tx.documentId ?: return
+        db.collection("users").document(uid)
+            .collection("transactions").document(docId)
+            .update("acknowledged", true)
+            .addOnSuccessListener { onDone() }
+    }
+
+    fun deleteTransaction(tx: Transaction, onDone: () -> Unit) {
+        val uid = getUserId() ?: return
+        val docId = tx.documentId ?: return
+        db.collection("users").document(uid)
+            .collection("transactions").document(docId)
+            .delete()
+            .addOnSuccessListener { onDone() }
     }
 
     fun analyzeTransactions(allTx: List<Transaction>): InsightsResult {
@@ -189,15 +209,16 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
 
         for (tx in expenses) {
+            if (tx.acknowledged) continue // 🔥 User accepted this - AI ignores it
             val cal = Calendar.getInstance().apply { timeInMillis = tx.timestamp }
             val median = categoryStats[tx.category]
             var isAnomaly = false
-            
+
             if (median != null && median > 0 && tx.amount > (median * 3)) {
                 anomalousTimestamps.add(tx.timestamp)
                 isAnomaly = true
             }
-            
+
             if (cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear && isAnomaly) {
                 anomalousCategoriesCurrentMonth.add(tx.category!!)
             }

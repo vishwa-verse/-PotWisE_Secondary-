@@ -38,6 +38,39 @@
                 android:visibility="gone"
                 android:src="@android:drawable/ic_dialog_alert"
                 app:tint="#FF0000"/>
+
+            <!-- Anomaly action buttons (Accept / Delete) -->
+            <LinearLayout
+                android:id="@+id/llAnomalyActions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginStart="6dp"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/btnAcceptAnomaly"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:padding="4dp"
+                    android:background="@android:color/transparent"
+                    android:src="@android:drawable/ic_input_add"
+                    android:contentDescription="Accept"
+                    app:tint="#4CAF50"/>
+
+                <ImageButton
+                    android:id="@+id/btnDeleteAnomaly"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:padding="4dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@android:color/transparent"
+                    android:src="@android:drawable/ic_menu_delete"
+                    android:contentDescription="Delete"
+                    app:tint="#F44336"/>
+
+            </LinearLayout>
+
         </LinearLayout>
 
         <!-- Type + Category -->

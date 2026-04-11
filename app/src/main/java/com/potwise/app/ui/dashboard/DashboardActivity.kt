@@ -272,10 +272,40 @@ class DashboardActivity : AppCompatActivity() {
                 cardAiInsights.visibility = android.view.View.GONE
             }
 
-            // 🔥 RECENT TRANSACTIONS
+            // 🔥 RECENT TRANSACTIONS with Anomaly Management
             val recent = list.sortedByDescending { it.timestamp }.take(5)
-            // WE NOW PASS THE ANOMALOUS TIMESTAMPS TO THE ADAPTER
-            recentRecyclerView.adapter = TransactionAdapter(recent, insightsResult.anomalousTimestamps)
+            val recentAdapter = TransactionAdapter(recent, insightsResult.anomalousTimestamps)
+            recentAdapter.setAnomalyListener(object : TransactionAdapter.AnomalyActionListener {
+                override fun onAccept(tx: Transaction) {
+                    MaterialAlertDialogBuilder(this@DashboardActivity)
+                        .setTitle("Acknowledge Transaction")
+                        .setMessage("Are you sure this transaction is legit and was logged under your own supervision and consciousness?")
+                        .setPositiveButton("Accept") { _, _ ->
+                            viewModel.acknowledgeTransaction(tx) {
+                                runOnUiThread { loadDashboardData() }
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
+
+                override fun onDelete(tx: Transaction) {
+                    MaterialAlertDialogBuilder(this@DashboardActivity)
+                        .setTitle("Delete Transaction")
+                        .setMessage("Are you sure you want to permanently remove this transaction?")
+                        .setPositiveButton("Delete") { _, _ ->
+                            viewModel.deleteTransaction(tx) {
+                                runOnUiThread {
+                                    Toast.makeText(this@DashboardActivity, "Transaction deleted successfully", Toast.LENGTH_SHORT).show()
+                                    loadDashboardData()
+                                }
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
+            })
+            recentRecyclerView.adapter = recentAdapter
 
             // 🔥 WARNINGS
             if (balance <= 0 && pot > 0) {

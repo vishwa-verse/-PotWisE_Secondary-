@@ -10,6 +10,7 @@ import androidx.core.view.GravityCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.potwise.app.R
+import com.potwise.app.data.model.Transaction
 import com.potwise.app.ui.add_transaction.AddTransactionActivity
 import com.potwise.app.ui.dashboard.DashboardActivity
 import com.potwise.app.viewmodel.TransactionViewModel
@@ -125,6 +126,39 @@ class TransactionsActivity : AppCompatActivity() {
         // 🔥 Adapter init
         adapter = TransactionAdapter(emptyList())
         recyclerView.adapter = adapter
+
+        // 🔥 Wire anomaly action buttons
+        adapter.setAnomalyListener(object : TransactionAdapter.AnomalyActionListener {
+            override fun onAccept(tx: Transaction) {
+                MaterialAlertDialogBuilder(this@TransactionsActivity)
+                    .setTitle("Acknowledge Transaction")
+                    .setMessage("Are you sure this transaction is legit and was logged under your own supervision and consciousness?")
+                    .setPositiveButton("Accept") { _, _ ->
+                        viewModel.acknowledgeTransaction(tx) {
+                            runOnUiThread { applyFilters(currentFilters) }
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+
+            override fun onDelete(tx: Transaction) {
+                MaterialAlertDialogBuilder(this@TransactionsActivity)
+                    .setTitle("Delete Transaction")
+                    .setMessage("Are you sure you want to permanently remove this transaction?")
+                    .setPositiveButton("Delete") { _, _ ->
+                        viewModel.deleteTransaction(tx) {
+                            runOnUiThread {
+                                Toast.makeText(this@TransactionsActivity, "Transaction deleted successfully", Toast.LENGTH_SHORT).show()
+                                applyFilters(currentFilters)
+                            }
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+        })
+
 
         // 🔥 Receive filters from dashboard
         currentFilters = FilterData(
