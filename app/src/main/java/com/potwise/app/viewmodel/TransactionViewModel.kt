@@ -1,6 +1,7 @@
 package com.potwise.app.viewmodel
 
 import android.util.Log
+import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -154,12 +155,22 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             val last7Days = sortedDays.takeLast(7).map { dailyTotals[it]!!.toFloat() }.toFloatArray()
             val prediction = tfliteManager.predict(last7Days)
             
-            // 🔥 Live Learning: If we have 8 days, we can train the model on the 8th day using 1-7.
-            // For simplicity, we train on the latest full day in the background
-            if (sortedDays.size >= 8) {
+            // 🔥 Smart Training: Only train if we have NEW data
+            val prefs = getApplication<Application>().getSharedPreferences("ai_prefs", Context.MODE_PRIVATE)
+            val lastTrainedTs = prefs.getLong("last_trained_ts", 0L)
+            val latestTs = expenses.maxOfOrNull { it.timestamp } ?: 0L
+
+            if (sortedDays.size >= 8 && latestTs > lastTrainedTs) {
                 val trainInput = sortedDays.dropLast(1).takeLast(7).map { dailyTotals[it]!!.toFloat() }.toFloatArray()
                 val trainLabel = dailyTotals[sortedDays.last()]!!.toFloat()
+                
+                Log.d("ML_DEBUG", "New data detected. Learning from latest transactions...")
                 tfliteManager.train(trainInput, trainLabel)
+                
+                // Remember this timestamp so we don't train on it again
+                prefs.edit().putLong("last_trained_ts", latestTs).apply()
+            } else {
+                Log.d("ML_DEBUG", "No new data. Skipping training to keep predictions stable.")
             }
 
             // Calculate current month linear projection vs ML prediction
