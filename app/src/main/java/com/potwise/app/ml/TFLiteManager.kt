@@ -16,8 +16,8 @@ class TFLiteManager(private val context: Context) {
     
     // 🔥 PERSISTENT MEMORY (The 'Brain' weights)
     private val weightsFile = File(context.filesDir, "ai_weights.bin")
-    private var weightsW = FloatArray(7) { 0.1f } // Initialized to small random-ish values
-    // 🔥 NORMALIZATION (Prevents 'Infinity' loss)
+    private var weightsW = FloatArray(7) { 0.1f } 
+    private var biasB = FloatArray(1) { 0f }
     private val SCALE_FACTOR = 1000f
 
     init {
