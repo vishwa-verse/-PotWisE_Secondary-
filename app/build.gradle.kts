@@ -36,10 +36,10 @@ android {
         noCompress += "tflite"
     }
     
-    // Required for Flex Delegate (Select TF Ops)
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/INDEX.LIST"
         }
     }
 }
@@ -59,9 +59,11 @@ dependencies {
     // ✅ RecyclerView
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
-    // Standard TFLite (much smaller and more stable)
+    // Standard TFLite (Ultra-stable and small)
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
-    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
+    implementation("org.tensorflow:tensorflow-lite-support:0.4.4") {
+        exclude(group = "org.tensorflow", module = "tensorflow-lite-support-api")
+    }
 
     // ✅ Firebase
     implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
