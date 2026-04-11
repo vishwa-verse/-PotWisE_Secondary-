@@ -59,12 +59,9 @@ dependencies {
     // ✅ RecyclerView
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
-    // ✅ TensorFlow Lite (AI/ML)
+    // Standard TFLite (much smaller and more stable)
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
-    implementation("org.tensorflow:tensorflow-lite-select-tf-ops:2.16.1")
-    implementation("org.tensorflow:tensorflow-lite-support:0.4.4") {
-        exclude(group = "org.tensorflow", module = "tensorflow-lite-support-api")
-    }
+    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
 
     // ✅ Firebase
     implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
