@@ -259,9 +259,23 @@ class DashboardActivity : AppCompatActivity() {
             btnShopping.text = "🛒SHOPPING - ₹${shopping.toInt()} (${percent(shopping)}%)"
             btnOthers.text = "🗒️OTHERS - ₹${others.toInt()} (${percent(others)}%)"
 
+            // 🔥 AI INSIGHTS
+            val cardAiInsights = findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardAiInsights)
+            val tvAiInsights = findViewById<TextView>(R.id.tvAiInsights)
+            
+            val insightsResult = viewModel.analyzeTransactions(list)
+            
+            if (insightsResult.forecastText.isNotEmpty()) {
+                cardAiInsights.visibility = android.view.View.VISIBLE
+                tvAiInsights.text = insightsResult.forecastText
+            } else {
+                cardAiInsights.visibility = android.view.View.GONE
+            }
+
             // 🔥 RECENT TRANSACTIONS
             val recent = list.sortedByDescending { it.timestamp }.take(5)
-            recentRecyclerView.adapter = TransactionAdapter(recent)
+            // WE NOW PASS THE ANOMALOUS TIMESTAMPS TO THE ADAPTER
+            recentRecyclerView.adapter = TransactionAdapter(recent, insightsResult.anomalousTimestamps)
 
             // 🔥 WARNINGS
             if (balance <= 0 && pot > 0) {

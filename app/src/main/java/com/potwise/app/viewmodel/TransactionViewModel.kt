@@ -8,6 +8,13 @@ import com.potwise.app.data.model.Transaction
 import com.google.firebase.firestore.Query
 import java.util.Calendar
 import com.potwise.app.ui.transactions.FilterData
+import kotlin.math.pow
+import kotlin.math.sqrt
+
+data class InsightsResult(
+    val forecastText: String,
+    val anomalousTimestamps: Set<Long>
+)
 
 class TransactionViewModel : ViewModel() {
 
@@ -118,5 +125,78 @@ class TransactionViewModel : ViewModel() {
 
             onResult(list)
         }
+    }
+
+    fun analyzeTransactions(allTx: List<Transaction>): InsightsResult {
+        // 1. Filter out only true expenses
+        val expenses = allTx.filter { it.type == "EXPENSE" && !it.transfer && it.category != null }
+        
+        // 2. Calculate All-Time Baseline (Median) per Category
+        val categoryStats = mutableMapOf<String, Double>() // category -> median
+        val groupedByCategory = expenses.groupBy { it.category!! }
+
+        for ((category, list) in groupedByCategory) {
+            val n = list.size
+            if (n >= 4) {
+                val sorted = list.map { it.amount }.sorted()
+                val mid = n / 2
+                val median = if (n % 2 == 0) {
+                    (sorted[mid - 1] + sorted[mid]) / 2.0
+                } else {
+                    sorted[mid]
+                }
+                categoryStats[category] = median
+            }
+        }
+
+        // 3. Find current month anomalies and calculate current month total
+        val currentCal = Calendar.getInstance()
+        val currentMonth = currentCal.get(Calendar.MONTH)
+        val currentYear = currentCal.get(Calendar.YEAR)
+        val currentDay = currentCal.get(Calendar.DAY_OF_MONTH)
+        val daysInMonth = currentCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+        val anomalousTimestamps = mutableSetOf<Long>()
+        val anomalousCategoriesCurrentMonth = mutableSetOf<String>()
+        var currentMonthExpense = 0.0
+
+        for (tx in expenses) {
+            val cal = Calendar.getInstance()
+            cal.timeInMillis = tx.timestamp
+            
+            // 🔥 Check for anomaly universally (past and present)
+            var isAnomaly = false
+            val median = categoryStats[tx.category]
+            if (median != null && median > 0) {
+                if (tx.amount > (median * 3)) {
+                    anomalousTimestamps.add(tx.timestamp)
+                    isAnomaly = true
+                }
+            }
+            
+            // Only aggregate totals and warnings for the current month dashboard text
+            if (cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear) {
+                currentMonthExpense += tx.amount
+                if (isAnomaly) {
+                    anomalousCategoriesCurrentMonth.add(tx.category!!)
+                }
+            }
+        }
+
+        // 4. Build Forecast Text
+        var forecastText = ""
+        if (currentDay <= 3) {
+            forecastText = "Gathering data for this month's forecast..."
+        } else {
+            val dailyBurn = currentMonthExpense / currentDay
+            val projected = dailyBurn * daysInMonth
+            forecastText = "Expected total this month: ₹${projected.toInt()}."
+            
+            if (anomalousCategoriesCurrentMonth.isNotEmpty()) {
+                forecastText += " We noticed unusual spending in [${anomalousCategoriesCurrentMonth.joinToString(", ")}]. Check your history."
+            }
+        }
+
+        return InsightsResult(forecastText, anomalousTimestamps)
     }
 }

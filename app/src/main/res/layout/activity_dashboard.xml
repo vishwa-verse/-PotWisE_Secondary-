@@ -240,6 +240,42 @@
                     android:backgroundTint="#C2C1ED"
                     android:text="📄   OTHERS - ₹0 (0%)" />
 
+                <!-- 🤖 AI INSIGHTS -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardAiInsights"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:visibility="gone"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="4dp"
+                    app:cardBackgroundColor="#FFF3E0">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="✨ Smart Insights"
+                            android:textStyle="bold"
+                            android:textColor="#E65100"/>
+
+                        <TextView
+                            android:id="@+id/tvAiInsights"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Gathering data..."
+                            android:textColor="#333333"
+                            android:textSize="14sp"/>
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <!-- 🔄 RECENT -->
                 <LinearLayout
                     android:layout_width="match_parent"

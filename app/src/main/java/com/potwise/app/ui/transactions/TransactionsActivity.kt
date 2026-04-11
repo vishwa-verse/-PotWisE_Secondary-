@@ -252,19 +252,23 @@ class TransactionsActivity : AppCompatActivity() {
 
         tvActiveFilters.text = getFilterText(filters)
 
-        viewModel.getFilteredTransactions(filters) { filtered ->
+        viewModel.getTransactions { allTx ->
+            val insights = viewModel.analyzeTransactions(allTx)
 
-            tvLoading.visibility = View.GONE
+            viewModel.getFilteredTransactions(filters) { filtered ->
 
-            if (filtered.isEmpty()) {
-                tvEmpty.visibility = View.VISIBLE
-                recyclerView.visibility = View.GONE
-            } else {
-                tvEmpty.visibility = View.GONE
-                recyclerView.visibility = View.VISIBLE
+                tvLoading.visibility = View.GONE
+
+                if (filtered.isEmpty()) {
+                    tvEmpty.visibility = View.VISIBLE
+                    recyclerView.visibility = View.GONE
+                } else {
+                    tvEmpty.visibility = View.GONE
+                    recyclerView.visibility = View.VISIBLE
+                }
+
+                adapter.updateList(filtered, insights.anomalousTimestamps)
             }
-
-            adapter.updateList(filtered)
         }
 
         // 🔥 Show/hide clear button

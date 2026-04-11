@@ -12,7 +12,8 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 class TransactionAdapter(
-    private var list: List<Transaction>
+    private var list: List<Transaction>,
+    private var anomalousTimestamps: Set<Long> = emptySet()
 ) : RecyclerView.Adapter<TransactionAdapter.ViewHolder>() {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -22,6 +23,7 @@ class TransactionAdapter(
         val tvDate: TextView = view.findViewById(R.id.tvDate)
         val tvNote: TextView = view.findViewById(R.id.tvNote)
         val tvTransfer: TextView = view.findViewById(R.id.tvTransfer)
+        val ivAnomalyWarning: android.widget.ImageView = view.findViewById(R.id.ivAnomalyWarning)
         val container: View = view
     }
 
@@ -58,6 +60,15 @@ class TransactionAdapter(
         }
 
         holder.tvTransfer.visibility = if (t.transfer) View.VISIBLE else View.GONE
+        
+        // 🔥 ANOMALY CHECK
+        if (anomalousTimestamps.contains(t.timestamp)) {
+            holder.ivAnomalyWarning.visibility = View.VISIBLE
+            holder.tvAmount.setTextColor(Color.RED)
+        } else {
+            holder.ivAnomalyWarning.visibility = View.GONE
+            holder.tvAmount.setTextColor(Color.BLACK)
+        }
 
         when (t.type) {
             "EXPENSE" -> holder.container.setBackgroundColor(Color.parseColor("#33FF0000"))
@@ -68,8 +79,9 @@ class TransactionAdapter(
     }
 
     // 🔥 UPDATE LIST (IMPORTANT)
-    fun updateList(newList: List<Transaction>) {
+    fun updateList(newList: List<Transaction>, newAnomalies: Set<Long> = emptySet()) {
         list = newList
+        anomalousTimestamps = newAnomalies
         notifyDataSetChanged()
     }
 }
