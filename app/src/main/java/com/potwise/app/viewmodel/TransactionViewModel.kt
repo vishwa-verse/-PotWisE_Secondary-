@@ -11,7 +11,9 @@ import java.util.Calendar
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.potwise.app.ml.TFLiteManager
+import com.potwise.app.ml.AnomalyEnsembleManager
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 data class InsightsResult(
@@ -21,7 +23,9 @@ data class InsightsResult(
 
 class TransactionViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val tfliteManager = TFLiteManager(application)
+    private val currentUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+    private val tfliteManager = TFLiteManager(application, currentUid)
+    private val ensembleManager = AnomalyEnsembleManager(application, currentUid)
 
     private val db = FirebaseFirestore.getInstance()
     private fun getUserId(): String? {
@@ -44,6 +48,8 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             .add(transaction)
             .addOnSuccessListener { docRef ->
                 Log.d("SAVE_DEBUG", "Saved successfully with ID: ${docRef.id}")
+                // 🔥 Self-Learning: Train the AI on this new data point
+                ensembleManager.trainOnDevice(transaction)
                 onSuccess()
             }
             .addOnFailureListener { e ->
@@ -140,7 +146,11 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         db.collection("users").document(uid)
             .collection("transactions").document(docId)
             .update("acknowledged", true)
-            .addOnSuccessListener { onDone() }
+            .addOnSuccessListener { 
+                // 🔥 Learning: This was an outlier the AI should accept as normal
+                ensembleManager.trainOnDevice(tx)
+                onDone() 
+            }
     }
 
     fun deleteTransaction(tx: Transaction, onDone: () -> Unit) {
@@ -160,8 +170,6 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         val dailyTotals = getDailyTotals(expenses)
         val sortedDays = dailyTotals.keys.sorted() // sorted by date string YYYY-MM-DD
         
-        // 3. Simple Anomaly Detection Baseline (Median)
-        val categoryStats = calculateCategoryStats(expenses)
         
         // 4. ML Forecasting & Live Learning
         var forecastText = ""
@@ -231,25 +239,17 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             forecastText += "Projected savings this month: ₹${projectedSavings.toInt()}."
         }
 
-        // 5. Find anomalies
-        val anomalousTimestamps = mutableSetOf<Long>()
-        val anomalousCategoriesCurrentMonth = mutableSetOf<String>()
+        // 5. 🤖 Ensemble Anomaly Detection (auto-selects stage based on data maturity)
+        val anomalousTimestamps = ensembleManager.detectAnomalies(expenses)
         val currentMonth = Calendar.getInstance().get(Calendar.MONTH)
         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
 
-        for (tx in expenses) {
-            if (tx.acknowledged) continue // 🔥 User accepted this - AI ignores it
+        // Derive which categories are anomalous THIS month for the WARNING message
+        val anomalousCategoriesCurrentMonth = mutableSetOf<String>()
+        expenses.filter { it.timestamp in anomalousTimestamps }.forEach { tx ->
             val cal = Calendar.getInstance().apply { timeInMillis = tx.timestamp }
-            val median = categoryStats[tx.category]
-            var isAnomaly = false
-
-            if (median != null && median > 0 && tx.amount > (median * 3)) {
-                anomalousTimestamps.add(tx.timestamp)
-                isAnomaly = true
-            }
-
-            if (cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear && isAnomaly) {
-                anomalousCategoriesCurrentMonth.add(tx.category!!)
+            if (cal.get(Calendar.MONTH) == currentMonth && cal.get(Calendar.YEAR) == currentYear) {
+                tx.category?.let { anomalousCategoriesCurrentMonth.add(it) }
             }
         }
 
@@ -266,21 +266,11 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             .mapValues { entry -> entry.value.sumOf { it.amount } }
     }
 
-    private fun calculateCategoryStats(expenses: List<Transaction>): Map<String, Double> {
-        val stats = mutableMapOf<String, Double>()
-        val grouped = expenses.groupBy { it.category!! }
-        for ((cat, list) in grouped) {
-            if (list.size >= 4) {
-                val sorted = list.map { it.amount }.sorted()
-                val median = if (list.size % 2 == 0) (sorted[list.size/2 - 1] + sorted[list.size/2]) / 2.0 else sorted[list.size/2]
-                stats[cat] = median
-            }
-        }
-        return stats
-    }
+
 
     override fun onCleared() {
         super.onCleared()
         tfliteManager.close()
+        ensembleManager.close()
     }
 }

@@ -8,14 +8,14 @@ import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-class TFLiteManager(private val context: Context) {
+class TFLiteManager(private val context: Context, private val userId: String) {
 
     private var interpreter: Interpreter? = null
     private val modelFileName = "forecast_model.tflite"
     private val modelFile: File by lazy { File(context.filesDir, modelFileName) }
     
-    // 🔥 PERSISTENT MEMORY (The 'Brain' weights)
-    private val weightsFile = File(context.filesDir, "ai_weights.bin")
+    // 🔥 PERSISTENT MEMORY (The 'Brain' weights) - Isolated per User
+    private val weightsFile = File(context.filesDir, "forecast_weights_$userId.bin")
     private var weightsW = FloatArray(7) { 0.1f } 
     private var biasB = FloatArray(1) { 0f }
     private val SCALE_FACTOR = 1000f
