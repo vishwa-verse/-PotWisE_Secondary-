@@ -17,68 +17,93 @@ import java.util.*
  */
 class AnomalyEnsembleManager(private val context: Context, private val userId: String) {
 
-    private val kMeans = KMeansDetector()
-    private val autoencoder = AutoencoderDetector(context, userId)
+    private val categoryEnsembles = mutableMapOf<String, CategoryEnsemble>()
 
     companion object {
-        const val ANOMALY_THRESHOLD = 0.65f // Weighted consensus threshold
+        const val ANOMALY_THRESHOLD = 0.65f
+    }
+
+    /** Inner class representing a perfectly isolated category universe */
+    private inner class CategoryEnsemble(val category: String) {
+        val kMeans = KMeansDetector()
+        val autoencoder = AutoencoderDetector(context, userId, category)
+
+        fun detect(expensesInCategory: List<Transaction>): Set<Long> {
+            val uniqueDays = countUniqueDays(expensesInCategory)
+            if (uniqueDays < 8) return medianRuleDetect(expensesInCategory)
+
+            kMeans.train(expensesInCategory)
+            return expensesInCategory.filter { tx ->
+                if (tx.acknowledged) return@filter false
+                val s1 = kMeans.getAnomalyScore(tx)
+                val s2 = autoencoder.getAnomalyScore(tx)
+                (0.4f * s1 + 0.6f * s2) > ANOMALY_THRESHOLD
+            }.map { it.timestamp }.toSet()
+        }
+
+        fun train(tx: Transaction) {
+            autoencoder.train(tx)
+        }
+
+        private fun countUniqueDays(expenses: List<Transaction>): Int {
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            return expenses.map { sdf.format(Date(it.timestamp)) }.toSet().size
+        }
+
+        private fun medianRuleDetect(expenses: List<Transaction>): Set<Long> {
+            val medians = calculateCategoryMedians(expenses)
+            return expenses.filter { tx ->
+                !tx.acknowledged &&
+                medians[tx.category]?.let { m -> m > 0 && tx.amount > m * 3 } == true
+            }.map { it.timestamp }.toSet()
+        }
+    }
+
+    private fun getEnsembleFor(category: String?): CategoryEnsemble {
+        val cat = (category ?: "OTHERS").uppercase()
+        return categoryEnsembles.getOrPut(cat) { CategoryEnsemble(cat) }
     }
 
     /** Main entry point. Returns anomalous transaction timestamps. */
     fun detectAnomalies(expenses: List<Transaction>): Set<Long> {
-        val uniqueDays = countUniqueDays(expenses)
-        
-        // Cold start protection
-        if (uniqueDays < 8) {
-            return medianRuleDetect(expenses)
+        val allAnomalies = mutableSetOf<Long>()
+        // Process each category universe independently
+        expenses.groupBy { (it.category ?: "OTHERS").uppercase() }.forEach { (cat, list) ->
+            allAnomalies.addAll(getEnsembleFor(cat).detect(list))
         }
-
-        // Ensemble logic: Consensus between K-Means and Neural Autoencoder
-        kMeans.train(expenses)
-        
-        return expenses.filter { tx ->
-            if (tx.acknowledged) return@filter false
-            
-            val s1 = kMeans.getAnomalyScore(tx)      // Cluster distance
-            val s2 = autoencoder.getAnomalyScore(tx)  // Reconstruction error
-            
-            // Consensus: Weighted average
-            val consensusScore = (0.4f * s1) + (0.6f * s2)
-            
-            consensusScore > ANOMALY_THRESHOLD
-        }.map { it.timestamp }.toSet()
+        return allAnomalies
     }
 
-    /** Update the AI brain with a new transaction (Self-Learning) */
     fun trainOnDevice(tx: Transaction) {
         if (tx.type == "EXPENSE" && !tx.transfer) {
-            autoencoder.train(tx)
+            getEnsembleFor(tx.category).train(tx)
         }
     }
 
-    private fun countUniqueDays(expenses: List<Transaction>): Int {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        return expenses.map { sdf.format(Date(it.timestamp)) }.toSet().size
+    /** Cloud Sync: Export every 'Brain' in the multiverse */
+    fun getAllWeights(): Map<String, List<Float>> {
+        return categoryEnsembles.mapValues { it.value.autoencoder.getWeights() }
     }
 
-    private fun medianRuleDetect(expenses: List<Transaction>): Set<Long> {
-        val medians = calculateCategoryMedians(expenses)
-        return expenses.filter { tx ->
-            !tx.acknowledged &&
-            medians[tx.category]?.let { m -> m > 0 && tx.amount > m * 3 } == true
-        }.map { it.timestamp }.toSet()
-    }
-
-    fun getAutoencoderWeights(): List<Float> {
-        return autoencoder.getWeights()
-    }
-
-    fun setAutoencoderWeights(weights: List<Float>) {
-        autoencoder.setWeights(weights)
+    /** Cloud Sync: Import every 'Brain' from the multiverse */
+    fun setAllWeights(multiverseWeights: Map<String, List<Float>>) {
+        multiverseWeights.forEach { (cat, weights) ->
+            getEnsembleFor(cat).autoencoder.setWeights(weights)
+        }
     }
 
     fun deleteWeights() {
-        autoencoder.deleteWeights()
+        // 1. Clear memory
+        categoryEnsembles.clear()
+        
+        // 2. Physical Disk Sweep: Find and kill all category-specific brain files for this user
+        val files = context.filesDir.listFiles()
+        files?.forEach { file ->
+            if (file.name.startsWith("anomaly_weights_${userId}_") && file.name.endsWith(".bin")) {
+                file.delete()
+                Log.d("FACTORY_RESET", "Deleted local brain file: ${file.name}")
+            }
+        }
     }
 
     private fun calculateCategoryMedians(expenses: List<Transaction>): Map<String, Double> {
@@ -95,8 +120,5 @@ class AnomalyEnsembleManager(private val context: Context, private val userId: S
         return stats
     }
     
-    fun close() {
-        // Kotlin-native models don't need explicit closing like TFLite, 
-        // but we keep this for architectural consistency.
-    }
+    fun close() {}
 }

@@ -42,17 +42,19 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             .addOnSuccessListener { doc ->
                 if (doc.exists()) {
                     val fWeights = doc.get("forecast_weights") as? List<Double>
-                    val aWeights = doc.get("anomaly_weights") as? List<Double>
+                    val multiverse = doc.get("multiverse_weights") as? Map<String, List<Double>>
                     
                     fWeights?.let { weights ->
                         tfliteManager.setWeights(weights.map { it.toFloat() })
                     }
-                    aWeights?.let { weights ->
-                        ensembleManager.setAutoencoderWeights(weights.map { it.toFloat() })
+                    multiverse?.let { mv ->
+                        val floatMultiverse = mv.mapValues { entry -> 
+                            entry.value.map { it.toFloat() } 
+                        }
+                        ensembleManager.setAllWeights(floatMultiverse)
                     }
-                    Log.d("AI_SYNC", "AI Brains hydrated successfully from Cloud")
+                    Log.d("AI_SYNC", "AI Multiverse hydrated successfully from Cloud")
                 } else {
-                    // 🛰️ First-Run Sync: The cloud is empty, let's backup our local brain immediately!
                     Log.d("AI_SYNC", "Cloud brain empty. Performing proactive first-run backup.")
                     syncAiWeightsToCloud()
                 }
@@ -63,14 +65,14 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         if (currentUid == "guest") return
         val state = hashMapOf(
             "forecast_weights" to tfliteManager.getWeights(),
-            "anomaly_weights" to ensembleManager.getAutoencoderWeights(),
+            "multiverse_weights" to ensembleManager.getAllWeights(),
             "last_sync" to System.currentTimeMillis()
         )
         
         db.collection("users").document(currentUid)
             .collection("ai_state").document("current")
             .set(state)
-            .addOnFailureListener { Log.e("AI_SYNC", "Failed to sync AI Brain to Cloud", it) }
+            .addOnFailureListener { Log.e("AI_SYNC", "Failed to sync AI Multiverse to Cloud", it) }
     }
 
     private fun getUserId(): String? {

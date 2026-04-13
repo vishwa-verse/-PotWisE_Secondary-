@@ -20,7 +20,7 @@ import kotlin.math.sqrt
  * This model trains itself on-device using Stochastic Gradient Descent (SGD).
  * No Python or TFLite files required.
  */
-class AutoencoderDetector(private val context: Context, private val userId: String) {
+class AutoencoderDetector(private val context: Context, private val userId: String, private val category: String) {
 
     private val inputDim = 3
     private val hiddenDim = 2
@@ -32,7 +32,7 @@ class AutoencoderDetector(private val context: Context, private val userId: Stri
     private var wDec = Array(hiddenDim) { FloatArray(inputDim) { 0.1f } }
     private var bDec = FloatArray(inputDim) { 0f }
 
-    private val weightsFile = File(context.filesDir, "anomaly_weights_$userId.bin")
+    private val weightsFile = File(context.filesDir, "anomaly_weights_${userId}_${category.uppercase()}.bin")
 
     init {
         loadWeights()
@@ -132,16 +132,12 @@ class AutoencoderDetector(private val context: Context, private val userId: Stri
 
     private fun toFeatures(tx: Transaction): FloatArray {
         val amountNorm = (tx.amount / 5000.0).coerceIn(0.0, 1.5).toFloat()
-        val catEncoded = when (tx.category?.uppercase()) {
-            "FOOD" -> 0.1f
-            "SHOPPING" -> 0.5f
-            "OTHERS" -> 0.9f
-            else -> 0.0f
-        }
+        
         val cal = java.util.Calendar.getInstance().apply { timeInMillis = tx.timestamp }
         val dayNorm = (cal.get(java.util.Calendar.DAY_OF_WEEK) - 1) / 6.0f
+        val hourNorm = cal.get(java.util.Calendar.HOUR_OF_DAY) / 23.0f
         
-        return floatArrayOf(amountNorm, catEncoded, dayNorm)
+        return floatArrayOf(amountNorm, dayNorm, hourNorm)
     }
 
     fun getWeights(): List<Float> {

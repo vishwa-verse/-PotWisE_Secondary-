@@ -62,13 +62,12 @@ class KMeansDetector {
 
     private fun toFeatures(tx: Transaction): FloatArray {
         val amountNorm = (tx.amount / 5000.0).coerceIn(0.0, 1.0).toFloat()
-        val catEncoded = when (tx.category?.uppercase()) {
-            "FOOD"     -> 0.0f
-            "SHOPPING" -> 0.33f
-            "OTHERS"   -> 0.66f
-            else       -> 1.0f
-        }
-        return floatArrayOf(amountNorm, catEncoded)
+        
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = tx.timestamp }
+        val dayNorm = (cal.get(java.util.Calendar.DAY_OF_WEEK) - 1) / 6.0f
+        val hourNorm = cal.get(java.util.Calendar.HOUR_OF_DAY) / 23.0f
+        
+        return floatArrayOf(amountNorm, dayNorm, hourNorm)
     }
 
     private fun nearestCentroidIndex(point: FloatArray): Int =
@@ -78,6 +77,6 @@ class KMeansDetector {
         sqrt(a.indices.sumOf { (a[it] - b[it]).toDouble().pow(2) }.toFloat())
 
     companion object {
-        private const val FEATURE_SIZE = 2
+        private const val FEATURE_SIZE = 3
     }
 }
