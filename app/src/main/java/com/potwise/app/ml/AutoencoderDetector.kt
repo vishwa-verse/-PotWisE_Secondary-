@@ -144,6 +144,29 @@ class AutoencoderDetector(private val context: Context, private val userId: Stri
         return floatArrayOf(amountNorm, catEncoded, dayNorm)
     }
 
+    fun getWeights(): List<Float> {
+        val list = mutableListOf<Float>()
+        wEnc.forEach { row -> row.forEach { list.add(it) } }
+        bEnc.forEach { list.add(it) }
+        wDec.forEach { row -> row.forEach { list.add(it) } }
+        bDec.forEach { list.add(it) }
+        return list
+    }
+
+    fun setWeights(weights: List<Float>) {
+        val totalParams = (inputDim * hiddenDim) + hiddenDim + (hiddenDim * inputDim) + inputDim
+        if (weights.size != totalParams) return
+        
+        var idx = 0
+        for (i in 0 until inputDim) for (j in 0 until hiddenDim) wEnc[i][j] = weights[idx++]
+        for (j in 0 until hiddenDim) bEnc[j] = weights[idx++]
+        for (i in 0 until hiddenDim) for (j in 0 until inputDim) wDec[i][j] = weights[idx++]
+        for (j in 0 until inputDim) bDec[j] = weights[idx++]
+        
+        saveWeights()
+        Log.d("AI_DEBUG", "Autoencoder brain HYDRATED from Cloud")
+    }
+
     private fun saveWeights() {
         try {
             val totalParams = (inputDim * hiddenDim) + hiddenDim + (hiddenDim * inputDim) + inputDim

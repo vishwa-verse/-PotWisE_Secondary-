@@ -28,6 +28,50 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
     private val ensembleManager = AnomalyEnsembleManager(application, currentUid)
 
     private val db = FirebaseFirestore.getInstance()
+
+    init {
+        hydrateAiWeightsFromCloud()
+    }
+
+    private fun hydrateAiWeightsFromCloud() {
+        if (currentUid == "guest") return
+        db.collection("users").document(currentUid)
+            .collection("ai_state").document("current")
+            .get()
+            .addOnSuccessListener { doc ->
+                if (doc.exists()) {
+                    val fWeights = doc.get("forecast_weights") as? List<Double>
+                    val aWeights = doc.get("anomaly_weights") as? List<Double>
+                    
+                    fWeights?.let { weights ->
+                        tfliteManager.setWeights(weights.map { it.toFloat() })
+                    }
+                    aWeights?.let { weights ->
+                        ensembleManager.setAutoencoderWeights(weights.map { it.toFloat() })
+                    }
+                    Log.d("AI_SYNC", "AI Brains hydrated successfully from Cloud")
+                } else {
+                    // 🛰️ First-Run Sync: The cloud is empty, let's backup our local brain immediately!
+                    Log.d("AI_SYNC", "Cloud brain empty. Performing proactive first-run backup.")
+                    syncAiWeightsToCloud()
+                }
+            }
+    }
+
+    private fun syncAiWeightsToCloud() {
+        if (currentUid == "guest") return
+        val state = hashMapOf(
+            "forecast_weights" to tfliteManager.getWeights(),
+            "anomaly_weights" to ensembleManager.getAutoencoderWeights(),
+            "last_sync" to System.currentTimeMillis()
+        )
+        
+        db.collection("users").document(currentUid)
+            .collection("ai_state").document("current")
+            .set(state)
+            .addOnFailureListener { Log.e("AI_SYNC", "Failed to sync AI Brain to Cloud", it) }
+    }
+
     private fun getUserId(): String? {
         return FirebaseAuth.getInstance().currentUser?.uid
     }
@@ -50,6 +94,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
                 Log.d("SAVE_DEBUG", "Saved successfully with ID: ${docRef.id}")
                 // 🔥 Self-Learning: Train the AI on this new data point
                 ensembleManager.trainOnDevice(transaction)
+                syncAiWeightsToCloud() // 🛰️ Backup brain to cloud
                 onSuccess()
             }
             .addOnFailureListener { e ->
@@ -149,6 +194,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             .addOnSuccessListener { 
                 // 🔥 Learning: This was an outlier the AI should accept as normal
                 ensembleManager.trainOnDevice(tx)
+                syncAiWeightsToCloud() // 🛰️ Backup the newly learned pattern
                 onDone() 
             }
     }

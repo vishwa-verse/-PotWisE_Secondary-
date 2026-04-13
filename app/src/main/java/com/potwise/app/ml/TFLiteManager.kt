@@ -149,6 +149,21 @@ class TFLiteManager(private val context: Context, private val userId: String) {
         } catch (e: Exception) { Log.e("ML_DEBUG", "Weight load failed", e) }
     }
 
+    fun getWeights(): List<Float> {
+        val list = mutableListOf<Float>()
+        weightsW.forEach { list.add(it) }
+        list.add(biasB[0])
+        return list
+    }
+
+    fun setWeights(weights: List<Float>) {
+        if (weights.size != 8) return // 7 weights + 1 bias
+        for (i in 0..6) weightsW[i] = weights[i]
+        biasB[0] = weights[7]
+        saveWeights()
+        Log.d("ML_DEBUG", "Forecast brain HYDRATED from Cloud")
+    }
+
     fun close() {
         interpreter?.close()
     }

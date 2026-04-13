@@ -69,6 +69,14 @@ class AnomalyEnsembleManager(private val context: Context, private val userId: S
         }.map { it.timestamp }.toSet()
     }
 
+    fun getAutoencoderWeights(): List<Float> {
+        return autoencoder.getWeights()
+    }
+
+    fun setAutoencoderWeights(weights: List<Float>) {
+        autoencoder.setWeights(weights)
+    }
+
     private fun calculateCategoryMedians(expenses: List<Transaction>): Map<String, Double> {
         val stats = mutableMapOf<String, Double>()
         for ((cat, list) in expenses.groupBy { it.category ?: "OTHERS" }) {
