@@ -77,6 +77,10 @@ class AnomalyEnsembleManager(private val context: Context, private val userId: S
         autoencoder.setWeights(weights)
     }
 
+    fun deleteWeights() {
+        autoencoder.deleteWeights()
+    }
+
     private fun calculateCategoryMedians(expenses: List<Transaction>): Map<String, Double> {
         val stats = mutableMapOf<String, Double>()
         for ((cat, list) in expenses.groupBy { it.category ?: "OTHERS" }) {

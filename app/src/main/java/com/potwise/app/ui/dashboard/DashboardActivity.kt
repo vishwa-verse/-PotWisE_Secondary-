@@ -26,6 +26,14 @@ import com.potwise.app.ui.add_transaction.AddTransactionActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.potwise.app.ui.auth.LoginActivity
 
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.util.Log
+
 class DashboardActivity : AppCompatActivity() {
 
     private lateinit var viewModel: TransactionViewModel
@@ -157,39 +165,64 @@ class DashboardActivity : AppCompatActivity() {
                 }
 
                 R.id.nav_logout -> {
-
                     MaterialAlertDialogBuilder(this)
                         .setTitle("Logout")
                         .setMessage("Are you sure you want to logout?")
-                        .setIcon(com.google.android.material.R.drawable.ic_mtrl_chip_close_circle) // optional icon
+                        .setIcon(com.google.android.material.R.drawable.ic_mtrl_chip_close_circle)
+                        .setPositiveButton("Yes") { _, _ -> performLogout() }
+                        .setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
+                        .show()
+                }
 
-                        .setPositiveButton("Yes") { _, _ ->
+                R.id.nav_factory_reset -> {
+                    // 🚨 Build the DANGER ZONE alert
+                    val title = SpannableString("FACTORY RESET").apply {
+                        setSpan(ForegroundColorSpan(Color.RED), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
 
-                            val googleClient = GoogleSignIn.getClient(
-                                this,
-                                GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                                    .requestEmail()
-                                    .build()
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(title)
+                        .setMessage("WARNING: This will permanently ERASE all your transactions, AI learning progress, and account data. You will be logged out and must sign in again as a fresh user.\n\nAre you absolutely sure?")
+                        .setIcon(android.R.drawable.stat_sys_warning)
+                        .setPositiveButton("YES, WIPE EVERYTHING") { _, _ ->
+                            val progressDialog = MaterialAlertDialogBuilder(this)
+                                .setMessage("Wiping data... please wait.")
+                                .setCancelable(false)
+                                .show()
+
+                            viewModel.performFactoryReset(
+                                onSuccess = {
+                                    progressDialog.dismiss()
+                                    performLogout()
+                                },
+                                onFailure = { e ->
+                                    progressDialog.dismiss()
+                                    Toast.makeText(this, "Reset failed: ${e.message}", Toast.LENGTH_LONG).show()
+                                }
                             )
-
-                            FirebaseAuth.getInstance().signOut()
-                            googleClient.signOut()
-
-                            val intent = Intent(this, LoginActivity::class.java)
-                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                            startActivity(intent)
                         }
-
-                        .setNegativeButton("Cancel") { dialog, _ ->
-                            dialog.dismiss()
-                        }
-
+                        .setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
                         .show()
                 }
             }
 
             true
         }
+    }
+
+    private fun performLogout() {
+        val googleClient = GoogleSignIn.getClient(
+            this,
+            GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().build()
+        )
+        FirebaseAuth.getInstance().signOut()
+        googleClient.signOut()
+
+        val intent = Intent(this, LoginActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
     }
 
     // 🔥 MAIN DATA FUNCTION

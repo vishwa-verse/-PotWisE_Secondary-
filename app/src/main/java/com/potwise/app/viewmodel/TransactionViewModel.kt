@@ -13,6 +13,7 @@ import androidx.lifecycle.AndroidViewModel
 import com.potwise.app.ml.TFLiteManager
 import com.potwise.app.ml.AnomalyEnsembleManager
 import java.text.SimpleDateFormat
+import java.lang.Exception
 import java.util.Date
 import java.util.Locale
 
@@ -23,7 +24,7 @@ data class InsightsResult(
 
 class TransactionViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val currentUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+    private val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
     private val tfliteManager = TFLiteManager(application, currentUid)
     private val ensembleManager = AnomalyEnsembleManager(application, currentUid)
 
@@ -313,6 +314,43 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
     }
 
 
+
+    fun performFactoryReset(onSuccess: () -> Unit, onFailure: (Exception) -> Unit) {
+        if (currentUid == "guest") return
+        
+        val userDocRef = db.collection("users").document(currentUid)
+        
+        // 1. Fetch all transactions for deletion
+        userDocRef.collection("transactions").get()
+            .addOnSuccessListener { querySnapshot ->
+                val batch = db.batch()
+                
+                // Add each transaction deletion to the batch
+                for (doc in querySnapshot) {
+                    batch.delete(doc.reference)
+                }
+                
+                // 2. Add AI state document for deletion
+                val aiStateRef = userDocRef.collection("ai_state").document("current")
+                batch.delete(aiStateRef)
+                
+                // 3. Add User Root document for deletion
+                batch.delete(userDocRef)
+                
+                // 4. Commit all deletions
+                batch.commit()
+                    .addOnSuccessListener {
+                        // 5. Finally, wipe local AI brain files from the phone
+                        tfliteManager.deleteWeights()
+                        ensembleManager.deleteWeights()
+                        
+                        Log.d("FACTORY_RESET", "Total sync and local wipe successful for user: $currentUid")
+                        onSuccess()
+                    }
+                    .addOnFailureListener { onFailure(it) }
+            }
+            .addOnFailureListener { onFailure(it) }
+    }
 
     override fun onCleared() {
         super.onCleared()

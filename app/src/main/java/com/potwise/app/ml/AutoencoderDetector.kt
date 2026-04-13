@@ -195,4 +195,11 @@ class AutoencoderDetector(private val context: Context, private val userId: Stri
             Log.d("AI_DEBUG", "Autoencoder 'Brain' loaded successfully")
         } catch (e: Exception) { Log.e("AI_DEBUG", "Failed to load autoencoder weights") }
     }
+
+    fun deleteWeights() {
+        if (weightsFile.exists()) {
+            weightsFile.delete()
+            Log.d("AI_DEBUG", "Autoencoder brain wiped locally")
+        }
+    }
 }

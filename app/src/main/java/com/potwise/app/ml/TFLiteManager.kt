@@ -164,6 +164,13 @@ class TFLiteManager(private val context: Context, private val userId: String) {
         Log.d("ML_DEBUG", "Forecast brain HYDRATED from Cloud")
     }
 
+    fun deleteWeights() {
+        if (weightsFile.exists()) {
+            weightsFile.delete()
+            Log.d("ML_DEBUG", "Forecast brain wiped locally")
+        }
+    }
+
     fun close() {
         interpreter?.close()
     }
